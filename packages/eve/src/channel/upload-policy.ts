@@ -51,15 +51,27 @@ export function isUploadsDisabled(policy: UploadPolicy): boolean {
   return false;
 }
 
+function normalizeMediaType(mediaType: string): string {
+  const semicolonIndex = mediaType.indexOf(";");
+  const essence = semicolonIndex === -1 ? mediaType : mediaType.slice(0, semicolonIndex);
+  return essence.trim().toLowerCase();
+}
+
 export function isMediaTypeAllowed(mediaType: string, policy: UploadPolicy): boolean {
   if (policy === "disabled") return false;
   if (policy.allowedMediaTypes === "*") {
     return true;
   }
 
-  const normalized = mediaType.toLowerCase();
+  const normalized = normalizeMediaType(mediaType);
+  if (normalized.length === 0) {
+    return false;
+  }
   for (const pattern of policy.allowedMediaTypes) {
-    const normalizedPattern = pattern.toLowerCase();
+    const normalizedPattern = normalizeMediaType(pattern);
+    if (normalizedPattern.length === 0) {
+      continue;
+    }
     if (normalizedPattern === normalized) {
       return true;
     }

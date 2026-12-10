@@ -124,6 +124,45 @@ describe("isMediaTypeAllowed", () => {
     expect(isMediaTypeAllowed("application/pdf", exactPolicy)).toBe(true);
   });
 
+  it("ignores media-type parameters for exact and wildcard entries", () => {
+    const textPolicy: UploadPolicy = {
+      allowedMediaTypes: ["text/plain", "text/csv"],
+      maxBytes: 1,
+    };
+    const textWildcardPolicy: UploadPolicy = {
+      allowedMediaTypes: ["text/*"],
+      maxBytes: 1,
+    };
+    const parameterizedPolicy: UploadPolicy = {
+      allowedMediaTypes: [" text/plain ; charset=utf-8 ", " image/* ; version=1 "],
+      maxBytes: 1,
+    };
+
+    expect(isMediaTypeAllowed("text/plain; charset=utf-8", textPolicy)).toBe(true);
+    expect(isMediaTypeAllowed("TEXT/PLAIN;charset=UTF-8", textPolicy)).toBe(true);
+    expect(isMediaTypeAllowed("text/csv; charset=utf-8", textPolicy)).toBe(true);
+    expect(isMediaTypeAllowed(" text/csv ; charset=utf-8 ", textPolicy)).toBe(true);
+    expect(isMediaTypeAllowed("text/html; charset=utf-8", textPolicy)).toBe(false);
+
+    expect(isMediaTypeAllowed("text/plain; charset=utf-8", textWildcardPolicy)).toBe(true);
+    expect(isMediaTypeAllowed("TEXT/CSV;charset=UTF-8", textWildcardPolicy)).toBe(true);
+    expect(isMediaTypeAllowed("application/json; charset=utf-8", textWildcardPolicy)).toBe(false);
+
+    expect(isMediaTypeAllowed("text/plain", parameterizedPolicy)).toBe(true);
+    expect(isMediaTypeAllowed("image/png; charset=binary", parameterizedPolicy)).toBe(true);
+  });
+
+  it("rejects empty media-type essences", () => {
+    const policyWithEmpty: UploadPolicy = {
+      allowedMediaTypes: ["", "; charset=utf-8", "text/plain"],
+      maxBytes: 1,
+    };
+
+    expect(isMediaTypeAllowed("", policyWithEmpty)).toBe(false);
+    expect(isMediaTypeAllowed("   ", policyWithEmpty)).toBe(false);
+    expect(isMediaTypeAllowed("; charset=utf-8", policyWithEmpty)).toBe(false);
+  });
+
   it("rejects types outside the exact allowlist", () => {
     expect(isMediaTypeAllowed("image/png", exactPolicy)).toBe(false);
   });
